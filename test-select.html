@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Select</title>
+    <style>
+        .select-test {
+            margin: 20px;
+            padding: 20px;
+            border: 1px solid #ccc;
+        }
+        select {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="select-test">
+        <h3>Basic HTML Select Test</h3>
+        <label for="provider">Select Provider:</label>
+        <select id="provider" onchange="console.log('Selected:', this.value)">
+            <option value="">Select Provider Theme</option>
+            <option value="mtn">MTN</option>
+            <option value="vodacom">VODACOM</option>
+            <option value="airtel">AIRTEL</option>
+            <option value="telkom">TELKOM</option>
+            <option value="default">DEFAULT</option>
+        </select>
+        <p>Try selecting different options and check the console.</p>
+    </div>
+    
+    <div class="select-test">
+        <h3>Debug Info</h3>
+        <p>This is a basic HTML select to test if dropdowns work in the browser.</p>
+        <p>If this doesn't work, there might be a browser or accessibility tool issue.</p>
+    </div>
+</body>
+</html>

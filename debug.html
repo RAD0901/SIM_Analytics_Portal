@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Clean Page</title>
+    <style>
+        * {
+            box-shadow: none !important;
+            filter: none !important;
+            backdrop-filter: none !important;
+            outline: none !important;
+        }
+        
+        *::before,
+        *::after {
+            display: none !important;
+            content: none !important;
+        }
+        
+        [style*="position: absolute"],
+        [style*="position: fixed"],
+        [style*="rgba(255, 0, 0"],
+        [style*="rgba(0, 255, 0"],
+        [style*="rgb(255, 0, 0"],
+        [style*="rgb(0, 255, 0"] {
+            display: none !important;
+        }
+        
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: white;
+        }
+        
+        .container {
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 30px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Debug Page</h1>
+        <p>This is a clean HTML page with no React, no complex CSS, no glow effects.</p>
+        <p>If you see red or green boxes on this page, the issue is:</p>
+        <ul>
+            <li>Browser extension</li>
+            <li>Accessibility software</li>
+            <li>Anti-virus overlay</li>
+            <li>VS Code Simple Browser issue</li>
+            <li>Windows display settings</li>
+        </ul>
+        <div style="background: lightblue; padding: 10px; margin: 10px 0;">
+            Blue test box - should only be light blue
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "generation_date": "2025-07-14T14:19:20.438449",
+  "files_created": [
+    "mtn_tnet_sample.xlsx",
+    "vodacom_sdr_sample.xlsx",
+    "techtool_sample.csv"
+  ],
+  "mtn_tnet": {
+    "records": 1125,
+    "sim_column": "SIM Number",
+    "cell_column": "Cell Number"
+  },
+  "vodacom_sdr": {
+    "records": 1125,
+    "sim_column": "SIM Card Number",
+    "cell_column": "MSISDN"
+  },
+  "techtool": {
+    "records": 1500,
+    "status_distribution": {
+      "Active": 911,
+      "Canceled": 380,
+      "Provisioned": 161,
+      "Suspended": 48
+    },
+    "records_without_customers": 220,
+    "cancelled_with_date_removed": 380
+  },
+  "expected_analysis_results": {
+    "cancelled_sims_in_provider_data": "~250",
+    "active_sims_without_customers": "~100",
+    "sims_in_techtool_only": "~50"
+  }
+}

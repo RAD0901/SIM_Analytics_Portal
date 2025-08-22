@@ -1,0 +1,169 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: sim_analytics_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sim_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sim_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sim_analytics}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - sim_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sim_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: sim_analytics_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - sim_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: backend.Dockerfile
+      target: development
+    container_name: sim_analytics_backend
+    environment:
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sim_user}:${POSTGRES_PASSWORD:-sim_password}@postgres:5432/${POSTGRES_DB:-sim_analytics}
+      
+      # Redis
+      REDIS_URL: redis://redis:6379/0
+      
+      # API Configuration
+      SECRET_KEY: ${SECRET_KEY:-your-super-secret-key-change-in-production}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      
+      # CORS
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:80}
+      
+      # File Upload
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-50000000}
+      UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads}
+      
+      # Environment
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-true}
+      
+      # Provider Configuration
+      MTN_PREFIX_TO_REMOVE: ${MTN_PREFIX_TO_REMOVE:-8927}
+      SIM_NUMBER_LENGTH: ${SIM_NUMBER_LENGTH:-20}
+      CELL_NUMBER_LENGTH: ${CELL_NUMBER_LENGTH:-20}
+      
+      # Cost Calculation
+      MONTHLY_SIM_COST: ${MONTHLY_SIM_COST:-50.00}
+      MONTHLY_CELL_COST: ${MONTHLY_CELL_COST:-75.00}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sim_network
+    develop:
+      watch:
+        - action: sync
+          path: ./backend
+          target: /app
+          ignore:
+            - __pycache__/
+            - "*.pyc"
+
+  # Frontend
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+      target: development
+    container_name: sim_analytics_frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+      VITE_ENVIRONMENT: ${VITE_ENVIRONMENT:-development}
+      VITE_ENABLE_DEV_TOOLS: ${VITE_ENABLE_DEV_TOOLS:-true}
+      VITE_ENABLE_PROVIDER_THEMES: ${VITE_ENABLE_PROVIDER_THEMES:-true}
+      VITE_DEFAULT_PROVIDER: ${VITE_DEFAULT_PROVIDER:-mtn}
+      VITE_DASHBOARD_REFRESH_INTERVAL: ${VITE_DASHBOARD_REFRESH_INTERVAL:-30000}
+      VITE_REPORT_POLL_INTERVAL: ${VITE_REPORT_POLL_INTERVAL:-5000}
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - sim_network
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: package.json
+
+  # Production Frontend (nginx)
+  frontend-prod:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+      target: production
+    container_name: sim_analytics_frontend_prod
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - sim_network
+    profiles:
+      - production
+
+  # Adminer (Database Management)
+  adminer:
+    image: adminer:latest
+    container_name: sim_analytics_adminer
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - sim_network
+    profiles:
+      - tools
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  uploads_data:
+    driver: local
+
+networks:
+  sim_network:
+    driver: bridge

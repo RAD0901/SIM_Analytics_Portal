@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provider Debug</title>
+</head>
+<body>
+    <h1>Provider Dropdown Debug</h1>
+    <p>Check the browser console for environment variables</p>
+    
+    <script>
+        // Debug environment variables
+        console.log('Environment Variables:');
+        console.log('VITE_ENABLE_PROVIDER_THEMES:', import.meta.env.VITE_ENABLE_PROVIDER_THEMES);
+        console.log('VITE_DEFAULT_PROVIDER:', import.meta.env.VITE_DEFAULT_PROVIDER);
+        console.log('All env vars:', import.meta.env);
+        
+        // Check if we can access the frontend
+        fetch('http://localhost:3001')
+            .then(response => response.text())
+            .then(html => {
+                console.log('Frontend is accessible');
+                // Check if provider dropdown exists
+                const hasSelect = html.includes('Select Provider Theme');
+                console.log('Provider dropdown found in HTML:', hasSelect);
+            })
+            .catch(err => console.error('Cannot access frontend:', err));
+    </script>
+</body>
+</html>
+</script>
+</head>
+<body>
+    <h1>Debug Page</h1>
+    <p>Check console for environment info</p>
+</body>
+</html>

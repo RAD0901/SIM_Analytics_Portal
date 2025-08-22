@@ -1,0 +1,220 @@
+import React from 'react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line,
+  Area,
+  AreaChart
+} from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { DashboardMetrics } from '../../types';
+
+interface ChartsSectionProps {
+  metrics: DashboardMetrics | null;
+}
+
+const ChartsSection: React.FC<ChartsSectionProps> = ({ metrics }) => {
+  if (!metrics) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {[...Array(4)].map((_, i) => (
+          <Card key={i} className="animate-pulse">
+            <CardHeader>
+              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64 bg-gray-200 rounded"></div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  // Prepare data for SIM Status Overview (Pie Chart)
+  const simStatusData = [
+    {
+      name: 'Cancelled SIMs Still Billed',
+      value: metrics.totalCancelledSims,
+      color: '#ef4444'
+    },
+    {
+      name: 'Active Not Linked',
+      value: metrics.totalActiveNotLinked,
+      color: '#f97316'
+    },
+    {
+      name: 'Provider-Only SIMs',
+      value: metrics.totalProviderOnly,
+      color: '#3b82f6'
+    },
+    {
+      name: 'TechTool-Only SIMs',
+      value: metrics.totalTechToolOnly,
+      color: '#8b5cf6'
+    }
+  ];
+
+  // Prepare monthly trend data for line chart
+  const monthlyTrendData = metrics.monthlyTrend?.map(trend => ({
+    month: new Date(trend.month).toLocaleDateString('en-US', { month: 'short' }),
+    cancelledSims: trend.cancelledSims,
+    savings: trend.savings,
+    formatted: `$${trend.savings.toLocaleString()}`
+  })) || [];
+
+  // Prepare comparison data for bar chart
+  const comparisonData = [
+    {
+      category: 'Cancelled Still Billed',
+      current: metrics.totalCancelledSims,
+      potential: 0,
+      color: '#ef4444'
+    },
+    {
+      category: 'Active Not Linked',
+      current: metrics.totalActiveNotLinked,
+      potential: Math.floor(metrics.totalActiveNotLinked * 0.8), // Assume 80% can be linked
+      color: '#f97316'
+    },
+    {
+      category: 'Provider Only',
+      current: metrics.totalProviderOnly,
+      potential: Math.floor(metrics.totalProviderOnly * 0.6), // Assume 60% should be added to TechTool
+      color: '#3b82f6'
+    }
+  ];
+
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+          <p className="font-medium">{label}</p>
+          {payload.map((entry: any, index: number) => (
+            <p key={index} style={{ color: entry.color }}>
+              {entry.dataKey}: {entry.value.toLocaleString()}
+            </p>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* SIM Status Overview - Pie Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle>SIM Status Overview</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <PieChart>
+              <Pie
+                data={simStatusData}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                outerRadius={80}
+                fill="#8884d8"
+                dataKey="value"
+              >
+                {simStatusData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip formatter={(value: number) => value.toLocaleString()} />
+            </PieChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Monthly Trend - Line Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Monthly Cancelled SIMs Trend</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={monthlyTrendData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend />
+              <Line 
+                type="monotone" 
+                dataKey="cancelledSims" 
+                stroke="#ef4444" 
+                strokeWidth={2}
+                name="Cancelled SIMs"
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Potential Savings Trend - Area Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Potential Monthly Savings Trend</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <AreaChart data={monthlyTrendData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip 
+                formatter={(value: number) => `$${value.toLocaleString()}`}
+                content={<CustomTooltip />}
+              />
+              <Area 
+                type="monotone" 
+                dataKey="savings" 
+                stroke="#10b981" 
+                fill="#10b981" 
+                fillOpacity={0.3}
+                name="Potential Savings"
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Discrepancy Analysis - Bar Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Discrepancy Analysis</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={comparisonData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="category" />
+              <YAxis />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend />
+              <Bar dataKey="current" fill="#ef4444" name="Current Issues" />
+              <Bar dataKey="potential" fill="#10b981" name="Potential Resolution" />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default ChartsSection;
